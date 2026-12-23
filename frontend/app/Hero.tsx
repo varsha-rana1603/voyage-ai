@@ -1,8 +1,7 @@
 "use client";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { useEffect, useState } from "react";
-
-type Destination = { slug: string; name: string; country: string; hero: string; cards: string[] };
+import { type Destination, fetchShowcase } from "../lib/api";
 
 // [left, top, width, height] in %, measured from the design. One row per arrangement.
 const LAYOUTS = [
@@ -37,19 +36,34 @@ function SlidingImage({ src, alt, dir }: { src: string; alt: string; dir: number
 }
 
 export default function Hero() {
-  const [items, setItems] = useState<Destination[]>([]);
-  const [error, setError] = useState(false);
+  const [loaded, setItems] = useState<Destination[] | null>(null);
+  const items = loaded ?? [];
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [[index, dir], setSlide] = useState([0, 1]);
   const [paused, setPaused] = useState(false);
   const count = items.length;
   const go = (next: number, d = next > index ? 1 : -1) => setSlide([(next + count) % count, d]);
 
   useEffect(() => {
-    fetch("/api/destinations/showcase")
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then(setItems)
-      .catch(() => setError(true));
-  }, []);
+    const controller = new AbortController();
+    let cancelled = false;
+    // Generous timeout: sleeping free-tier hosts can be slow to wake.
+    const timer = setTimeout(() => controller.abort(), 60_000);
+    setError("");
+    fetchShowcase(controller.signal)
+      .then((data) => !cancelled && setItems(data))
+      .catch((e: Error) => {
+        if (cancelled) return;
+        setError(e.name === "AbortError" ? "The API took too long to respond." : e.message);
+      })
+      .finally(() => clearTimeout(timer));
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [attempt]);
 
   useEffect(() => {
     if (!count) return;
@@ -58,10 +72,20 @@ export default function Hero() {
     if (paused) return;
     const timer = setTimeout(() => setSlide([(index + 1) % count, 1]), 5000);
     return () => clearTimeout(timer);
-  }, [items, count, index, paused]);
+  }, [loaded, count, index, paused]);
 
-  if (error) return <p role="alert">Couldn’t load destinations. Start the API on port 8000, then reload.</p>;
-  if (!count) return <div className="aspect-[2.28] animate-pulse rounded-2xl bg-slate-800" />;
+  if (error)
+    return (
+      <div role="alert" className="text-center">
+        <p>Couldn’t load destinations. {error}</p>
+        <button onClick={() => setAttempt((n) => n + 1)} className="mt-4 rounded-full bg-white px-5 py-2 text-slate-950">
+          Try again
+        </button>
+      </div>
+    );
+  if (!loaded)
+    return <div role="status" aria-label="Loading destinations" className="aspect-[2.28] animate-pulse rounded-2xl bg-slate-800" />;
+  if (!count) return <p className="text-center">No destinations yet.</p>;
   const d = items[index];
 
   return (
@@ -80,21 +104,20 @@ export default function Hero() {
       >
         <div className="relative aspect-[2.28] overflow-hidden rounded-2xl">
           <SlidingImage src={d.hero} alt={`${d.name}, ${d.country}`} dir={dir} />
-          {
-[0, 1, 2].map((slot) => {
-              const [left, top, width, height] = LAYOUTS[index % LAYOUTS.length][slot].map((n) => `${n}%`);
-              return (
-                <motion.div
-                  key={slot}
-                  initial={false}
-                  animate={{ left, top, width, height }}
-                  transition={{ ...EASE, delay: slot * 0.07 }}
-                  className="absolute overflow-hidden rounded-xl border-[3px] border-white shadow-xl"
-                >
-                  <SlidingImage src={d.cards[slot]} alt="" dir={dir} />
-                </motion.div>
-              );
-            })}
+          {[0, 1, 2].map((slot) => {
+            const [left, top, width, height] = LAYOUTS[index % LAYOUTS.length][slot].map((n) => `${n}%`);
+            return (
+              <motion.div
+                key={slot}
+                initial={false}
+                animate={{ left, top, width, height }}
+                transition={{ ...EASE, delay: slot * 0.07 }}
+                className="absolute overflow-hidden rounded-xl border-[3px] border-white shadow-xl"
+              >
+                <SlidingImage src={d.cards[slot]} alt="" dir={dir} />
+              </motion.div>
+            );
+          })}
           <div className="absolute inset-x-0 bottom-3 flex justify-center gap-2">
             {items.map((item, i) => (
               <button

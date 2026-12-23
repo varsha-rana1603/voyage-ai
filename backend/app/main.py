@@ -1,6 +1,8 @@
+import os
 from html import escape
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
@@ -25,6 +27,15 @@ class Showcase(BaseModel):
 
 
 app = FastAPI(title="VoyageAI API")
+
+# Comma-separated exact origins, e.g. the Vercel production domain.
+origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip().rstrip("/") for o in origins.split(",") if o.strip()],
+    allow_origin_regex=os.getenv("ALLOWED_ORIGIN_REGEX") or None,  # optional: previews
+    allow_methods=["GET"],
+)
 
 
 def find(slug: str, slot: str) -> Path | None:
