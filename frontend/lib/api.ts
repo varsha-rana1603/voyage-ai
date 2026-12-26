@@ -2,7 +2,7 @@ export type Destination = { slug: string; name: string; country: string; hero: s
 
 // NEXT_PUBLIC_ values are baked in at BUILD time: redeploy after changing them.
 const configured = process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
-const API_URL = configured || (process.env.NODE_ENV === "development" ? "http://localhost:8000" : "");
+const API_URL = configured || (process.env.NODE_ENV === "development" ? "http://localhost:10000" : "");
 
 export const apiUrl = (path: string) => `${API_URL}${path}`;
 
