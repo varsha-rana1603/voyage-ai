@@ -1,13 +1,16 @@
 "use client";
+
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { Barlow_Condensed } from "next/font/google";
 import { useEffect, useState } from "react";
 import { type Destination, fetchShowcase } from "../lib/api";
 
+const barlow = Barlow_Condensed({ subsets: ["latin"], weight: ["400", "700"] });
 // [left, top, width, height] in %, measured from the design. One row per arrangement.
 const LAYOUTS = [
-  [[72.8, 10.7, 17, 35.5], [57.6, 46.3, 16.7, 46.3], [75.4, 60.3, 19.6, 37.2]],
-  [[65.9, 10.7, 26.4, 33], [59, 52, 17.4, 41.3], [77.9, 43.8, 19.2, 53.7]],
-  [[60.1, 9.9, 25, 39.7], [58.3, 62, 21.4, 31.4], [80.4, 43, 16.3, 54.5]],
+  [[70.8, 10.7, 15, 45], [60.6, 46.3, 14.7, 46.3], [76.7, 57.3, 19.6, 37.2]],
+  [[65.9, 10.7, 26.4, 33], [59, 48, 17.4, 41.3], [77.9, 40.8, 17.2, 55.7]],
+  [[60.1, 9.9, 25, 45.7], [58.3, 60, 20.7, 31.4], [80.4, 43, 16.3, 54.5]],
   [[57.6, 9.9, 22.1, 43.8], [59, 58.7, 23.6, 35.5], [81.2, 19.8, 15.9, 67.8]],
   [[58, 11.6, 22.5, 50.4], [59.4, 66.1, 32.6, 32.2], [81.5, 21.5, 15.9, 50.4]],
 ];
@@ -102,7 +105,7 @@ export default function Hero() {
           if (e.key === "ArrowLeft") go(index - 1, -1);
         }}
       >
-        <div className="relative aspect-[2.28] overflow-hidden rounded-2xl">
+        <div className="relative aspect-[2.28] overflow-hidden rounded-0">
           <SlidingImage src={d.hero} alt={`${d.name}, ${d.country}`} dir={dir} />
           {[0, 1, 2].map((slot) => {
             const [left, top, width, height] = LAYOUTS[index % LAYOUTS.length][slot].map((n) => `${n}%`);
@@ -127,6 +130,16 @@ export default function Hero() {
                 className={`h-2 rounded-full bg-white transition-all ${i === index ? "w-6" : "w-2 opacity-60"}`}
               />
             ))}
+          </div>
+          <div
+            className={`${barlow.className} pointer-events-none absolute inset-y-0 left-0 flex w-[62%] flex-col justify-center bg-gradient-to-r from-black/70 via-black/40 to-transparent pl-12 text-white`}
+          >
+            <h1 className="max-w-[75%] text-[clamp(2.5rem,4.2vw,4rem)] font-bold leading-[1.05]">
+              Tell us how you travel, we plan the rest
+            </h1>
+            <p className="mt-4 max-w-[70%] text-[clamp(1.125rem,1.6vw,1.5rem)] leading-snug">
+              Discover extraordinary places and let AI craft a journey around your interests, budget and travel style.
+            </p>
           </div>
         </div>
         <nav className="mt-6 flex justify-center gap-3">
